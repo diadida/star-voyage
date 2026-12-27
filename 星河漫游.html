@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#060b15" />
+    <meta
+      name="description"
+      content="星河漫游：用手势探索太阳系，近距离观察八大行星、代表性卫星与月球。"
+    />
+    <meta name="session-key" content="" />
+    <title>星河漫游 · The Celestial Atlas</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23060b15'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%2399cfe7'/%3E%3Cellipse cx='32' cy='32' rx='29' ry='9' transform='rotate(-30 32 32)' fill='none' stroke='%23e2c9a1' stroke-width='3'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./space.css" /><link rel="stylesheet" href="./space-v2.css" /><link rel="stylesheet" href="./space-system.css" /><link rel="stylesheet" href="./space-atlas.css" /><link rel="stylesheet" href="./space-legibility.css" /><link rel="stylesheet" href="./space-explore.css" /><link rel="stylesheet" href="./space-overview.css" />
+    <link rel="stylesheet" href="./space-cinema.css" />
+    <link rel="stylesheet" href="./space-gestures.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./assets/vendor/three.module.js",
+          "three/addons/": "./assets/vendor/addons/",
+          "three/addons/controls/OrbitControls.js": "./assets/vendor/OrbitControls.js"
+        }
+      }
+    </script>
+  </head>
+  <body data-mode="galaxy" class="in-prologue">
+    <div id="loading" class="loading" role="status">
+      <div class="loading-orbit"><i></i><i></i><span>✦</span></div>
+      <p class="eyebrow">THE CELESTIAL ATLAS</p>
+      <h1>正在点亮星河</h1>
+      <div class="loading-track"><span id="loadingProgress"></span></div>
+      <p id="loadingText">准备星球与星尘…</p>
+      <button id="reload" class="text-button" hidden>重新加载 ↗</button>
+    </div>
+
+    <div
+      id="universe"
+      class="universe"
+      aria-label="可交互的三维银河与行星场景"
+    ></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <a id="skyCredit" class="sky-credit" href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noreferrer" hidden>银河影像：ESO/S. Brunier</a>
+    <div id="satelliteLabels" class="satellite-labels" aria-hidden="true"></div>
+
+    <section id="prologue" aria-labelledby="prologueTitle">
+      <div class="film-top">
+        <div class="film-brand">
+          <svg viewBox="0 0 60 48" aria-hidden="true">
+            <circle cx="30" cy="24" r="16"/>
+            <ellipse cx="30" cy="24" rx="30" ry="7" transform="rotate(-30 30 24)"/>
+            <path d="M30 12Q31 23 40 24Q31 25 30 36Q29 25 20 24Q29 23 30 12Z" fill="currentColor" stroke="none"/>
+            <circle cx="48" cy="7" r="2" fill="currentColor" stroke="none"/>
+          </svg>
+          CELESTIAL ATLAS
+        </div>
+        <div class="film-actions">
+          <button id="filmGuide" aria-label="探索指南">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/></svg>
+            <span>探索指南</span>
+          </button>
+          <button id="filmAudio" aria-label="背景音乐" aria-pressed="false" title="背景音乐 · B">
+            <svg viewBox="0 0 24 24"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 8v8M21 10v4"/></svg>
+            <span id="filmAudioText">音乐关</span>
+          </button>
+          <button id="filmFull" aria-label="切换全屏" title="全屏 · F">
+            <svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="film-copy">
+        <p class="film-kicker" lang="en">THE SOLAR SYSTEM</p>
+        <h1 id="prologueTitle">星河漫游</h1>
+        <p class="film-lede">从地球的晨昏线，到土星的冰环。<br>用手势或鼠标，探索八大行星与十二颗卫星。</p>
+        <div class="film-launch">
+          <button id="filmEnter">进入太阳系<svg viewBox="0 0 30 18"><path d="M1 9h27m-8-7 8 7-8 7"/></svg></button>
+          <button id="filmTour"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15"/><path d="M13 10.5 22 16l-9 5.5Z" fill="currentColor" stroke="none"/></svg>自动巡航</button>
+        </div>
+      </div>
+      <div class="film-caption">
+        <button id="filmInspect" title="直接近观当前行星">
+          <span id="filmName" aria-live="polite">土星</span><span id="filmEnglish">SATURN</span>
+          <svg viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg>
+        </button>
+        <span class="film-hint">拖动旋转 · 滚轮缩放</span>
+      </div>
+      <div class="film-footer">
+        <div class="film-index"><b id="filmNumber">06</b><i></i>08</div>
+        <nav id="filmPlanets" aria-label="选择开场行星"></nav>
+        <div class="film-switch">
+          <button id="filmPrev" title="上一颗 · ←" aria-label="上一颗行星"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+          <button id="filmNext" title="下一颗 · →" aria-label="下一颗行星"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <header class="header">
+      <button id="brand" class="brand" aria-label="返回太阳系总览">
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <circle cx="22" cy="22" r="10" />
+          <ellipse
+            cx="22"
+            cy="22"
+            rx="21"
+            ry="6.5"
+            transform="rotate(-35 22 22)"
+          />
+          <circle cx="35" cy="10" r="2" />
+        </svg>
+        <span>星河漫游<small>THE CELESTIAL ATLAS</small></span>
+      </button>
+      <nav class="top-nav" aria-label="主导航">
+        <button id="galaxyTab" class="active">图谱</button><button id="orbitTab">轨道</button><button id="closeupTab">近观</button><button id="scaleTab" aria-haspopup="dialog" aria-expanded="false" aria-controls="atlasCompare">尺度</button><button id="missionsTab" aria-haspopup="dialog" aria-expanded="false" aria-controls="atlasMissions">航程</button><button id="mobileEpochButton" aria-haspopup="dialog" aria-expanded="false" aria-controls="atlasDate">星历</button><button id="helpButton">指南</button>
+      </nav>
+      <div class="header-actions">
+        <button id="searchButton" class="search-button" aria-label="搜索天体与航天任务" aria-haspopup="dialog" aria-controls="atlasSearch" aria-expanded="false" title="搜索天体与航天任务 · /"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/></svg></button>
+        <button
+          id="observatoryButton"
+          class="observatory-button"
+          aria-label="打开宇宙观测站"
+          aria-expanded="false"
+          title="宇宙观测站"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path
+              d="m10 1 2.2 6.8L19 10l-6.8 2.2L10 19l-2.2-6.8L1 10l6.8-2.2z"
+            /></svg
+          ><span>观测站</span>
+        </button>
+        <button
+          id="fullscreen"
+          class="icon-button"
+          title="全屏 · F"
+          aria-label="切换全屏"
+        >
+          <svg viewBox="0 0 20 20">
+            <path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4" />
+          </svg>
+        </button>
+        <button id="cameraButton" class="camera-button" title="开启后在本机镜像预览，可随时关闭" aria-pressed="false">
+          <span class="status-light"></span
+          ><span id="cameraButtonText">开启手势探索</span
+          ><svg viewBox="0 0 20 20" aria-hidden="true">
+            <path
+              d="M6 10V7a1.5 1.5 0 0 1 3 0v2-5a1.5 1.5 0 0 1 3 0v5-3a1.5 1.5 0 0 1 3 0v4-1a1.5 1.5 0 0 1 3 0v4c0 4-3 5-6 5-2 0-3-1-4-2l-4-4a1.5 1.5 0 0 1 2-2l3 2"
+            />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <div class="atlas-breadcrumb"><span class="breadcrumb-dot"></span><button id="breadcrumbHome">太阳系</button><span>›</span><b id="breadcrumbBody">地球</b><small id="viewBadge">自由星图</small></div>
+
+    <aside
+      id="observatoryPanel"
+      class="observatory-panel"
+      aria-label="宇宙观测站"
+      hidden
+    >
+      <div class="observatory-heading">
+        <div>
+          <small>OBSERVATION DECK</small>
+          <h2>宇宙观测站</h2>
+        </div>
+        <button id="closeObservatory" aria-label="关闭观测站">×</button>
+      </div>
+      <p class="observatory-intro">换一种方式，感受宇宙。</p>
+      <button id="meteorButton" class="experience-option" aria-pressed="false">
+        <span class="experience-symbol">☄</span
+        ><span><b>唤起流星雨</b><small>让流星划过深空</small></span
+        ><em id="meteorState">开启</em>
+      </button>
+      <button
+        id="timeButton"
+        class="experience-option"
+        aria-label="切换时间流速"
+      >
+        <span class="experience-symbol">◷</span
+        ><span><b>时间流速</b><small>看星球与月球加速运行</small></span
+        ><em id="timeState">1×</em>
+      </button>
+      <button id="tourButton" class="experience-option" aria-pressed="false">
+        <span class="experience-symbol">⌁</span
+        ><span><b>自动星际巡航</b><small>依次飞往八大行星</small></span
+        ><em id="tourState">启程</em>
+      </button>
+      <button id="immersiveButton" class="experience-option">
+        <span class="experience-symbol">⛶</span
+        ><span><b>沉浸观测</b><small>收起界面，专注星空</small></span
+        ><kbd>H</kbd>
+      </button>
+      <button id="captureButton" class="experience-option">
+        <span class="experience-symbol">◉</span
+        ><span><b>拍摄宇宙明信片</b><small>保存当前视角的高清图片</small></span
+        ><kbd>P</kbd>
+      </button>
+      <button id="returnPrologue" class="experience-option">
+        <span class="experience-symbol">◁</span><span><b>重看开场</b><small>旋转行星，重新选择旅程</small></span>
+      </button>
+      <p class="observatory-foot">鼠标或手势操作时，自动巡航会让出控制。</p>
+    </aside>
+    <div id="tourBanner" class="tour-banner" hidden>
+      <span class="tour-beacon"></span>
+      <div>
+        <small>AUTOPILOT · 星际巡航</small
+        ><span id="tourDestination">正在前往地球</span
+        ><i><b id="tourProgress"></b></i>
+      </div>
+      <button id="stopTour" aria-label="结束自动巡航">结束 ×</button>
+    </div>
+    <div id="immersiveExit" class="immersive-exit" hidden>
+      <span>沉浸观测</span><button id="immersiveCapture">◉ 拍摄明信片</button
+      ><button id="exitImmersive">返回界面 <kbd>H</kbd></button>
+    </div>
+
+    <div id="orbitalLabels" class="orbital-labels" aria-label="三维星图中的行星标签"></div>
+    <div id="returnGesture" class="return-gesture" role="status" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 10v11H3V10h4Zm0 0c3-3 4-5 4-8 2-1 4 1 4 3l-1 4h5a2 2 0 0 1 2 2l-2 8a3 3 0 0 1-3 2H7"/>
+      </svg>
+      <div><b>点赞 1 秒返回总览</b><small>保持手部稳定 · 放下拇指取消</small><i><em id="returnProgress"></em></i></div>
+    </div>
+    <main>
+      <section id="homePanel" class="home-panel" aria-labelledby="heroTitle">
+        <p class="eyebrow"><span class="tiny-star">✦</span> SOL SYSTEM / EXPLORER</p>
+        <h1 id="heroTitle">太阳系<span class="home-title-en">SOLAR SYSTEM</span></h1>
+        <p class="intro">在银河之中，找到下一站。<br>拖动漫游 · 滚轮推进 · 双击近观</p>
+        <div class="home-scale-note"><i></i> 日心视角 <span>距离经过压缩</span></div>
+        <div class="selection-card">
+          <div class="selection-meta">
+            <span>已选天体 / SELECTED</span
+            ><span id="selectionIndex">03 <b>/ 08</b></span>
+          </div>
+          <div class="selection-title">
+            <h2 id="homeName">地球</h2>
+            <span id="homeEnglish">EARTH</span
+            ><span class="selection-rule"></span>
+          </div>
+          <p id="homeDescription">在深邃宇宙中，寻找我们熟悉的那一抹蓝。</p><div class="selection-orbit"><span id="homeDistanceLabel">日心距离</span> <b id="selectedAU">1.00 AU</b></div>
+          <button id="enterPlanet" class="primary-button">
+            <span id="enterPlanetLabel">近距离观测</span
+            ><svg viewBox="0 0 26 16" aria-hidden="true">
+              <path d="M1 8h23m-7-6 7 6-7 6" />
+            </svg>
+          </button>
+          <button id="homeMoon" class="home-moon"><i></i> 月球观测 <small>EARTH'S MOON ↗</small></button>
+        </div>
+      </section>
+
+      <section
+        id="detailPanel"
+        class="detail-panel"
+        aria-labelledby="detailName"
+        hidden
+      >
+        <button id="backButton" class="back-button">
+          ← <span>返回总览</span><kbd>ESC</kbd>
+        </button>
+        <p id="detailType" class="eyebrow">TERRESTRIAL PLANET · 岩石行星</p>
+        <p id="detailEnglish" class="detail-english">EARTH</p>
+        <h1 id="detailName" tabindex="-1">地球</h1>
+        <p id="detailDescription" class="detail-description"></p>
+        <dl class="planet-facts">
+          <div>
+            <dt>赤道直径 <span>DIAMETER</span></dt>
+            <dd><b id="diameter"></b><small>km</small></dd>
+          </div>
+          <div>
+            <dt id="periodLabel">公转周期 <span>ORBITAL PERIOD</span></dt>
+            <dd><b id="period"></b><small id="periodUnit">地球日</small></dd>
+          </div>
+          <div>
+            <dt id="distanceLabel">距太阳 <span>FROM THE SUN</span></dt>
+            <dd><b id="distance"></b><small id="distanceUnit">百万 km</small></dd>
+          </div>
+        </dl>
+        <p id="detailNote" class="detail-note"></p>
+        <div class="planet-signature"><small id="signatureTitle"></small><b id="signatureTags"></b><p id="signatureDescription"></p></div>
+      </section>
+
+      <aside class="scene-caption" id="sceneCaption" aria-hidden="true">
+        <span class="caption-line"></span>
+        <div>
+          <small>YOU ARE HERE</small
+          ><span id="sceneCaptionName">地球 / EARTH</span>
+        </div>
+      </aside>
+      <div class="scene-coordinate ephemeris"><span>HELIOCENTRIC / J2000</span><b id="ephemerisDate"></b><small id="orbitSimulationState">当前日期 · JPL 近似星历</small><i></i></div>
+      <div class="solar-toolbar" id="solarToolbar" aria-label="星图视角"><button id="overviewPreset" class="active">全景</button><button id="topPreset">俯视</button><button id="innerPreset">内太阳系</button><button id="focusSelected">定位选中 ↗</button><button id="orbitalMotion" aria-pressed="false">公转演示</button><button id="orbitDate" aria-label="回到今日真实日期的近似星图">今日星图</button></div>
+
+      <aside class="scene-tools" aria-label="场景控制">
+        <button
+          id="scatterButton"
+          aria-label="散开星尘"
+          class="tool-button"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path
+              d="m7 7-4-4m0 4V3h4m6 4 4-4m-4 0h4v4M7 13l-4 4m0-4v4h4m6-4 4 4m-4 0h4v-4"
+            /></svg
+          ><span id="scatterText">散开星尘</span>
+        </button>
+        <button
+          id="orbitButton"
+          aria-label="显示轨道"
+          class="tool-button"
+          aria-pressed="true"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <ellipse
+              cx="10"
+              cy="10"
+              rx="9"
+              ry="4"
+              transform="rotate(-30 10 10)"
+            />
+            <circle cx="10" cy="10" r="2" /></svg
+          ><span>显示轨道</span>
+        </button>
+        <button
+          id="pauseButton"
+          aria-label="暂停运动"
+          class="tool-button"
+          aria-pressed="false"
+        >
+          <svg id="pauseIcon" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M7 4v12m6-12v12" /></svg
+          ><span id="pauseText">暂停运动</span>
+        </button>
+      </aside>
+
+      <section
+        id="viewControls"
+        class="view-controls"
+        aria-label="星球观察控制"
+        hidden
+      >
+        <div class="mode-feedback" id="gestureHud"><b id="gestureModeName">指向选星</b><span id="gestureModeHelp">比 V 切换缩放，或点击下方模式</span><i><em id="modeProgress"></em></i></div>
+        <div class="view-mode">
+          <span>操作</span><button id="selectMode" aria-pressed="true">选星</button><span hidden></span
+          ><button id="rotateMode" class="active" aria-pressed="true">
+            旋转</button
+          ><button id="panMode" aria-pressed="false">平移</button><button id="zoomMode" aria-pressed="false">缩放</button>
+        </div>
+        <div class="zoom-control">
+          <span>远</span
+          ><input
+            id="zoomSlider"
+            aria-label="观察距离，向右拉近"
+            type="range"
+            min="0"
+            max="100"
+            value="38"
+          /><span>近</span>
+        </div>
+        <button
+          id="resetView"
+          aria-label="重置视角"
+          class="reset-button"
+          title="重置视角 · R"
+        >
+          ↺ <span>重置视角</span>
+        </button>
+      </section>
+
+      <div class="observation-rail" id="observationRail" data-hand-scroll>
+      <div class="detail-effects" id="detailEffects" hidden><button id="scienceButton" aria-expanded="false">科普档案 ↗</button><button id="layersButton" aria-expanded="false">观测图层 ↗</button><button id="scanButton" aria-pressed="false">细节扫描</button><button id="lightButton">自然侧光</button><button id="axisButton" aria-pressed="false">自转轴与经线</button><button id="venusSurface" hidden>穿透云层</button></div>
+      <section class="layers-panel" id="layersPanel" aria-label="当前天体观测图层" hidden><div><small>OBSERVATION LAYERS</small><button id="closeLayers" aria-label="收起观测图层">×</button></div><h3 id="layersTitle"></h3><div id="layersList"></div><p>影像与地形来自观测资料；流动、极光与辅助线为模型演示。</p></section>
+      <div class="motion-note"><b id="bodyMotion">自转与卫星运动演示</b><span id="motionScale">1 秒 ≈ 1 小时 · 1×</span></div>
+      <aside class="system-panel" id="systemPanel" aria-label="天然卫星与月球观测" hidden>
+        <small id="systemEyebrow">NATURAL SATELLITES</small><h3 id="systemTitle">天然卫星</h3>
+        <p id="systemSummary"></p><div id="systemList" class="system-list"></div>
+        <p id="systemInfo" class="system-info"></p>
+        <button id="systemView" class="system-action">卫星系统全景 ↗</button>
+        <div id="moonViews" class="moon-views" hidden><button id="lunarNear">近月面</button><button id="lunarFar">月背</button><button id="lunarPole">极区</button></div>
+        <p class="system-note" id="systemNote">代表性卫星 · 大小和轨道距离经过调整<br>公转周期采用实测值，相位为演示</p>
+      </aside>
+      </div>
+      <aside id="sciencePanel" class="science-panel" aria-label="天体科普档案" hidden>
+        <div class="science-heading"><div><small>FIELD NOTES / CELESTIAL ATLAS</small><h2 id="scienceName">地球档案</h2><p id="scienceTag"></p></div><button id="closeScience" aria-label="收起科普档案">×</button></div>
+        <nav class="science-tabs" aria-label="科普栏目"><button data-science-tab="0" aria-pressed="true">特征</button><button data-science-tab="1" aria-pressed="false">环境</button><button data-science-tab="2" aria-pressed="false">运动</button><button data-science-tab="3" aria-pressed="false">探索</button></nav>
+        <div id="scienceContent" class="science-content" data-hand-scroll aria-live="polite"></div>
+        <div class="science-paging"><button id="sciencePrevious">← 上一栏</button><span id="sciencePage">01 / 04</span><button id="scienceNext">下一栏 →</button></div>
+        <p class="science-foot">指向按钮后捏合确认；在正文上捏合上下拖动可滚动。<a id="scienceSource" target="_blank" rel="noreferrer">NASA 资料 ↗</a></p>
+      </aside>
+      <nav class="moon-navigation" id="moonNavigation" aria-label="月球返回导航" hidden><button id="moonHome">← 太阳系</button><button id="moonEarth">← 地球</button></nav>
+      <section class="planet-navigation" aria-label="选择行星">
+        <div class="navigation-heading">
+          <span><i></i> 太阳系 · 八大行星</span
+          ><small id="navigationHint">按距太阳由近及远 · 场景内自由点选</small
+          ><span class="navigation-counter">01 — 08</span>
+        </div>
+        <button id="sunNav" class="planet-tab sun-nav" aria-pressed="false" aria-label="太阳 SUN"><span class="planet-thumbnail sun"></span><span class="planet-tab-label"><strong>太阳</strong><small>THE SUN</small></span></button>
+        <div
+          id="planetNav"
+          class="planet-nav"
+          role="tablist"
+          aria-label="行星列表"
+        ></div>
+      </section>
+    </main>
+
+    <button id="timelineToggle" aria-controls="overviewTimeline" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><path d="M2 12h5m10 0h5m-11 0h2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="12" r="2"/><path d="M9 7V4m6 13v3"/></svg>
+      航天时间线 <span aria-hidden="true">⌃</span>
+    </button>
+    <div class="atlas-dock"><div><small>CELESTIAL ATLAS / LOCAL OBSERVATORY</small><b id="dockTitle">地球</b></div><div class="dock-clock"><button id="epochButton" aria-label="选择星图日期" aria-haspopup="dialog" aria-expanded="false" aria-controls="atlasDate" title="选择星图日期"><span id="dockClock">2026/12/12</span><small>选择日期 · 近似星历</small></button></div><button id="dockTime" aria-label="切换演示时间倍率"><i></i><b id="dockRate">1×</b></button></div>
+    <div class="music-bar" aria-label="背景音乐控制"><button id="musicToggle" aria-label="播放背景音乐" aria-pressed="false">▶</button><button id="musicLibrary" aria-expanded="false"><span class="equalizer"><i></i><i></i><i></i></span><span><b id="musicTitle">星际漂流</b><small>ORIGINAL AMBIENT</small></span></button><button id="musicNext" aria-label="下一首背景音乐">›</button></div>
+    <aside id="musicPanel" class="music-panel" aria-label="宇宙氛围音乐库" hidden><div class="music-panel-heading"><div><small>ORIGINAL SOUNDTRACK</small><h2>宇宙的回声</h2></div><button id="closeMusic" aria-label="关闭音乐库">×</button></div><p>三段可离线播放的原创氛围声景。</p><div id="musicTracks"></div><div class="music-transport"><button id="musicPrevious" aria-label="上一首背景音乐">‹</button><button id="musicPlayLarge">播放音乐</button><b id="musicNowPlaying">STELLAR DRIFT</b></div><div class="music-timeline"><span id="musicElapsed">0:00</span><input id="musicProgress" type="range" min="0" max="1000" value="0" aria-label="音乐播放进度"><span>1:04</span></div><label class="music-volume">音量<input id="musicVolume" type="range" min="0" max="100" value="32" aria-label="背景音乐音量"><b id="musicVolumeValue">32%</b></label><small class="music-credit">长音 · 星光钟音 · 立体声回响<br>音频保存在本地，可用手势控制。B 播放 / 暂停</small></aside>
+    <audio id="spaceAudio" preload="metadata" loop></audio>
+
+    <footer class="footer">
+      <p class="interaction-hint" id="interactionHint">
+        <span class="hint-dot"></span
+        ><span id="hintText">拖动环绕 · 右键平移 · 滚轮推进 · 双击星球近观</span>
+      </p>
+      <div class="footer-right">
+        <span id="status" class="connection-status" role="status"
+          >鼠标与键盘已就绪</span
+        ><button id="previewButton" aria-controls="previewPanel" hidden aria-expanded="false">
+          识别预览</button
+        ><button id="creditsButton" aria-label="查看素材来源">
+          素材来源 ↗
+        </button>
+      </div>
+    </footer>
+
+    <div id="handCursor" class="hand-cursor" hidden aria-hidden="true">
+      <svg viewBox="0 0 60 60">
+        <circle class="cursor-track" cx="30" cy="30" r="25" />
+        <circle
+          id="cursorProgress"
+          class="cursor-progress"
+          cx="30"
+          cy="30"
+          r="25"
+        /></svg
+      ><span></span>
+    </div>
+    <aside
+      id="previewPanel"
+      class="preview-panel"
+      aria-label="手部识别预览"
+      hidden
+    >
+      <header>
+        <span id="handSignal"><i></i>手势识别</span>
+        <button id="showHandGuide" aria-haspopup="dialog" aria-label="查看手势指南" title="查看手势指南">指南</button>
+        <button id="closePreview" aria-label="收起镜头画面" title="收起画面，继续手势控制">−</button>
+      </header>
+      <figure>
+        <span id="previewLoading">正在连接本机镜头…</span>
+        <img id="previewImage" alt="本机镜像画面与手部骨架" hidden />
+        <figcaption id="handPose">等待识别</figcaption>
+      </figure>
+      <section id="handCoach">
+        <div><b id="handAction">把一只手放入镜头</b><output id="handPercent"></output></div>
+        <span id="handInstruction">画面仅在本机处理</span>
+        <div class="hand-track"><i id="handFill"></i></div>
+      </section>
+      </aside>
+      <button id="restorePreview" aria-controls="previewPanel" aria-label="展开手势预览" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 10l7-4v12l-7-4z"/></svg>展开预览
+      </button>
+      <div id="aimCaption" hidden aria-hidden="true"></div>
+      <dialog id="handGuide" class="dialog" aria-labelledby="handGuideHeading" data-hand-scroll>
+        <button class="dialog-close" data-close aria-label="关闭手势指南">×</button>
+        <p class="hand-kicker">GESTURE GUIDE</p>
+        <h2 id="handGuideHeading">如何选星、近观和返回？</h2>
+        <p>在图谱或轨道页开启「手势探索」，选择底部的「选星」。让镜头看见完整的一只手。</p>
+        <ol>
+          <li>
+            <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="22" cy="10" r="8" stroke-dasharray="3 4"/><path d="M19 43 9 29q-1-5 4-4l6 5V11a3 3 0 0 1 6 0v12-4a3 3 0 0 1 6 0v6-3a3 3 0 0 1 6 0v5-2a3 3 0 0 1 6 0v6q0 6-5 12"/><circle cx="22" cy="10" r="1"/></svg>
+            <div><h3>01　食指指向，停稳 0.3 秒</h3><p>指向行星、轨道线或名称。看到「已锁定」和星名后，可以把手移到镜头内任意位置。</p></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 43 8 28q-2-4 3-10l4-5q4-3 4 2l-5 9 6 3 5-7-7-8q-3-5 2-6l11 8 8 14q2 7-3 15M31 14l4-1 6 9M18 6V2M10 11H5M12 6 9 3"/><circle cx="17" cy="12" r="8" stroke-dasharray="3 4"/></svg>
+            <div><h3>02　拇指和食指捏合 0.55 秒</h3><p>圆圈无需对准目标。即使停在其他星球或按钮上，捏合也会进入已锁定的星球。提前松开可取消本次捏合。</p></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 35 5 24q-1-5 4-4l5 5V9a2.5 2.5 0 0 1 5 0v9V5a2.5 2.5 0 0 1 5 0v13V8a2.5 2.5 0 0 1 5 0v12-7a2.5 2.5 0 0 1 5 0v13q0 6-4 9"/></svg>
+            <div><h3>03　松开手指，张掌移动</h3><p>张掌上下左右移动可旋转视角。比 V 切换到缩放，拇指和食指拉开拉近、合拢拉远。再比 V 恢复旋转。</p></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm0 0c3-3 4-5 4-8 2-1 4 1 4 3l-1 4h5a2 2 0 0 1 2 2l-2 8a3 3 0 0 1-3 2H7"/></svg>
+            <div><h3>04　点赞保持 1 秒，返回总览</h3><p>近观时收拢四指，竖起拇指，保持手部稳定。无需对准按钮，顶部进度条走满即返回。提前放下拇指可取消。</p></div>
+          </li>
+        </ol>
+        <p>想换目标或用手势操作按钮，握拳 0.65 秒或点击底部「重选」。收起预览会保留识别，点击「关闭手势探索」可停止摄像头。</p>
+        <button id="handGuideDone" data-close>知道了</button>
+      </dialog>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <div class="transition-flash" id="transitionFlash" aria-hidden="true"></div>
+
+    <dialog id="helpDialog" class="dialog" data-hand-scroll>
+      <button class="dialog-close" data-close aria-label="关闭指南">×</button>
+      <p class="eyebrow">A FIELD GUIDE TO THE STARS</p>
+      <h2>让探索，从指间开始。</h2>
+      <div class="help-grid">
+        <section>
+          <span class="help-number">01 / 太阳系总览</span>
+          <h3>寻找你的目的地</h3>
+          <p>
+            开场时可以拖动旋转，按左右方向键切换行星，按 Enter 进入太阳系。进入后，点击天体索引或星球选择，点击「近距离观测」进入。拖动自由环绕太阳系，右键拖动可平移，滚轮可推进。默认展示可见的绕日公转，周期经过压缩；「今日星图」恢复按当前日期计算的近似方位。
+          </p>
+          <p class="help-gesture">
+            选星时，用食指指向行星、轨道线或名称，停稳 0.3 秒。锁定后，在镜头内任意位置捏合 0.55 秒进入近观。握拳 0.65 秒或点击「重选」可换目标。
+          </p>
+        </section>
+        <section>
+          <span class="help-number">02 / 星球观察</span>
+          <h3>换一个角度，看宇宙</h3>
+          <p>
+            拖动旋转观察角度，滚轮或双指触控缩放。「暂停运动」停止自转、公转和卫星。地球附近的 ISS 采用 120 秒慢速绕行；点击「空间站近观」可定格放大，支持手势旋转与缩放。
+          </p>
+          <p class="help-gesture">
+            张掌移动旋转或平移。比 V 可切换旋转与缩放，捏合约 0.24 秒也能进入缩放。两指拉开拉近、合拢拉远。近观时收拢四指，拇指朝上点赞并停稳 1 秒返回总览，放下拇指可取消。指向科普档案、图层、卫星或月球视角按钮后捏合确认，捏合拖动正文可滚动。
+          </p>
+        </section>
+      </div>
+      <button id="guideToHands" aria-haspopup="dialog">查看手势图解　↗</button>
+      <div class="keyboard-help">
+        <span><kbd>←</kbd><kbd>→</kbd> 切换行星</span
+        ><span><kbd>Enter</kbd> 进入</span><span><kbd>Esc</kbd> 返回</span
+        ><span><kbd>空格</kbd> 暂停</span><span><kbd>R</kbd> 重置</span
+        ><span><kbd>F</kbd> 全屏</span><span><kbd>H</kbd> 沉浸</span
+        ><span><kbd>P</kbd> 拍照</span><span><kbd>M</kbd> 流星雨</span
+        ><span><kbd>T</kbd> 加速</span><span><kbd>Z</kbd> 缩放模式</span><span><kbd>D</kbd> 科普档案</span><span><kbd>L</kbd> 观测图层</span><span><kbd>/</kbd> 搜索天体与任务</span>
+      </div>
+      <p class="dialog-footnote">
+        开启手势后，先把一只手完整放入镜头。鼠标、键盘和触控始终可用。
+      </p>
+    </dialog>
+
+    <dialog id="creditsDialog" class="dialog credits-dialog" data-hand-scroll>
+      <button class="dialog-close" data-close aria-label="关闭素材来源">
+        ×
+      </button>
+      <p class="eyebrow">CREDITS & OBSERVATION NOTES</p>
+      <h2>每一颗星，都有来处。</h2>
+      <p>
+        基础行星、太阳与星空贴图：<a
+          href="https://www.solarsystemscope.com/textures/"
+          target="_blank"
+          rel="noreferrer"
+          >Solar System Scope / INOVE ↗</a
+        >，采用
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noreferrer"
+          >CC BY 4.0</a
+        >。法线及反光贴图由 TIFF 转为 PNG，近景采用 4K 贴图或由 8K 缩小至 4K。水星、金星云层与地球云层、夜光的部分高清图通过 <a href="https://solar-system-atlas.pages.dev/" target="_blank" rel="noreferrer">Solar Atlas 公开缓存</a>获取，原始素材署名与 CC BY 4.0 许可保留。
+      </p>
+      <p>
+        行星数值参考
+        <a
+          href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/"
+          target="_blank"
+          rel="noreferrer"
+          >NASA Planetary Fact Sheet ↗</a
+        >。3D 渲染使用 Three.js（MIT）；手部识别使用 OpenCV DNN 与 OpenCV Zoo
+        模型。
+      </p>
+      <p>
+        「今日星图」的轨道方位依据 <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html" target="_blank" rel="noreferrer">JPL 近似轨道要素</a>按日期计算（地球采用地月质心近似）。公转演示从该位置开始，分别压缩八颗行星的周期，以便外侧行星也能被看出移动，不代表同一真实时间尺度；大小、距离经过压缩。极光、云带流动和卫星形状为表现性模拟。部分行星贴图包含推测补全；金星默认展示云层外观。
+      </p>
+      <p>新增卫星贴图来自 <a href="https://maps.jpl.nasa.gov/" target="_blank" rel="noreferrer">NASA/JPL Solar System Simulator</a> 的 Voyager、Galileo、Viking 拼接图（NASA/JPL/Caltech/USGS，部分区域缺失或经过补全）。月球采用 <a href="https://svs.gsfc.nasa.gov/4720/" target="_blank" rel="noreferrer">NASA Scientific Visualization Studio / Ernie Wright 的 CGI Moon Kit</a>，基于 LRO/LROC 影像与 LOLA 高程。土卫六雾霾和土卫二喷流为示意。卫星周期参考 NASA 资料；卫星相位不代表当前星历。</p>
+      <p>自转采用 <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noreferrer">JPL 恒星自转周期</a>。默认 1 秒演示 1 小时；金星、天王星的倾斜轴体现逆向自转。太阳以赤道约 25 天、极区约 36 天的平滑差异自转演示，不是太阳活动实况。</p>
+      <p>地球地表采用 <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/" target="_blank" rel="noreferrer">NASA Earth Observatory · Blue Marble Next Generation</a> 的 2004 年 12 月拼接图，缩小为 4K；云层、夜光和反光图层来自 Solar System Scope。木星档案展示 <a href="https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/" target="_blank" rel="noreferrer">NASA/JPL/Space Science Institute 卡西尼观测图</a>。国际空间站使用 <a href="https://science.nasa.gov/3d-resources/international-space-station-iss-b/" target="_blank" rel="noreferrer">NASA / Michael D. Carbajal 的 GLB 模型</a>，模型大小和轨道高度放大，相位为示意，非实时追踪。</p>
+      <p>银河背景：<a href="https://www.eso.org/public/images/eso0932a/" target="_blank" rel="noreferrer">ESO/S. Brunier · The Milky Way panorama</a>，采用 <a href="https://www.eso.org/public/outreach/copyright/" target="_blank" rel="noreferrer">CC BY 4.0</a>。图片缩小为本地全景贴图，并调整渲染方向与亮度；不代表行星近景处的实际天空。</p>
+      <p>背景音乐：为本站原创合成的三段 64 秒立体声氛围循环，未使用参考网站的录音。详见 assets/audio/sources.json。界面布局借鉴 Solar System Atlas 的浮动图谱方式，使用本站独立实现。</p>
+    </dialog>
+
+    <noscript
+      ><div class="noscript">请启用 JavaScript 后体验星河漫游。</div></noscript
+    >
+    <script type="module">
+      import("./space.js").catch((error) => {
+        console.error(error);
+        document.getElementById("loadingText").textContent =
+          location.protocol === "file:"
+            ? "请运行「启动星河漫游.bat」，通过本地服务打开。"
+            : "场景启动失败，请检查 assets/vendor 素材文件夹后重试。";
+        document.getElementById("reload").hidden = false;
+      });
+      document
+        .getElementById("reload")
+        .addEventListener("click", () => location.reload());
+    </script>
+  </body>
+</html>

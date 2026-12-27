@@ -1,0 +1,22 @@
+# Python 缓存与本地环境
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# 编辑器和系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+~$*
+
+# 课程材料和本地打包文件
+/预览/
+/提示词.txt
+*课程设计报告*.docx
+*.zip

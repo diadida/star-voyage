@@ -1,0 +1,31 @@
+{
+  "source": "https://www.solarsystemscope.com/textures/",
+  "credit": "Solar System Scope / INOVE",
+  "license": "CC BY 4.0",
+  "changes": "Original 4K / 8K maps capped at 4096 x 2048 for lazy close-up loading. No upscaling.",
+  "files": [
+    "earth_clouds.jpg",
+    "earth_daymap.jpg",
+    "earth_nightmap.jpg",
+    "jupiter.jpg",
+    "mars.jpg",
+    "mercury.jpg",
+    "moon.jpg",
+    "saturn.jpg",
+    "saturn_ring_alpha.png",
+    "venus_atmosphere.jpg"
+  ],
+  "closeup_sources": {
+    "mercury.jpg": "https://www.solarsystemscope.com/textures/download/8k_mercury.jpg",
+    "venus_atmosphere.jpg": "https://www.solarsystemscope.com/textures/download/4k_venus_atmosphere.jpg",
+    "earth_nightmap.jpg": "https://www.solarsystemscope.com/textures/download/8k_earth_nightmap.jpg",
+    "earth_clouds.jpg": "https://www.solarsystemscope.com/textures/download/8k_earth_clouds.jpg"
+  },
+  "public_cache_fallbacks": {
+    "mercury.jpg": "https://solar-system-atlas.pages.dev/planets/mercury-8k.jpg",
+    "venus_atmosphere.jpg": "https://solar-system-atlas.pages.dev/planets/venus_atmosphere-4k.jpg",
+    "earth_nightmap.jpg": "https://solar-system-atlas.pages.dev/planets/earth_nightmap-4k.jpg",
+    "earth_clouds.jpg": "https://solar-system-atlas.pages.dev/planets/earth_clouds-4k.jpg"
+  },
+  "fallback_credit": "Solar Atlas public cache of Solar System Scope / INOVE textures (CC BY 4.0)."
+}

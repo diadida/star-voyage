@@ -1,0 +1,15 @@
+{
+  "source": "https://cdn.eso.org/images/publicationjpg/eso0932a.jpg",
+  "page": "https://www.eso.org/public/images/eso0932a/",
+  "credit": "ESO/S. Brunier",
+  "license": "CC BY 4.0",
+  "license_url": "https://www.eso.org/public/outreach/copyright/",
+  "changes": "Resized for a real-time sky sphere. Orientation and brightness adjusted by the renderer. No AI modification.",
+  "files": [
+    "milky_way_eso.jpg"
+  ],
+  "dimensions": [
+    4000,
+    2000
+  ]
+}

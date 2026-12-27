@@ -1,0 +1,12 @@
+{
+  "credit": "Original procedural ambient compositions for 星河漫游",
+  "method": "Additive synthesis, original chord voicings and sparse bell motifs; circular stereo echoes.",
+  "generator": "tools/create_ambient_music.py",
+  "files": [
+    "stellar-drift.wav",
+    "lunar-tides.wav",
+    "rings-of-light.wav"
+  ],
+  "durationSeconds": 64,
+  "sampleRate": 22050
+}

@@ -1,0 +1,27 @@
+{
+  "source": "https://www.solarsystemscope.com/textures/",
+  "credit": "Planet textures by Solar System Scope / INOVE",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "changes": "TIFF normal and specular maps converted to PNG for browser use.",
+  "files": [
+    "mercury.jpg",
+    "venus_surface.jpg",
+    "venus_atmosphere.jpg",
+    "mars.jpg",
+    "jupiter.jpg",
+    "saturn.jpg",
+    "saturn_ring_alpha.png",
+    "uranus.jpg",
+    "neptune.jpg",
+    "earth_daymap.jpg",
+    "earth_nightmap.jpg",
+    "earth_clouds.jpg",
+    "earth_normal_map.png",
+    "earth_specular_map.png",
+    "stars.jpg",
+    "stars_milky_way.jpg",
+    "sun.jpg",
+    "moon.jpg"
+  ]
+}

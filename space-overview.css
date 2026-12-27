@@ -1,0 +1,485 @@
+@charset "UTF-8";
+.sky-credit{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:15;font-size:10px;line-height:1.5;color:#84909d;text-decoration:none;text-shadow:0 1px 5px #000}
+.sky-credit:hover{color:#dbc59f}
+.orbital-label{border:0!important;border-radius:0!important;background:none!important;backdrop-filter:none!important;box-shadow:none!important;text-shadow:0 1px 5px #000,0 0 14px #000;min-width:0;width:max-content;height:42px;padding:5px 8px;gap:7px;color:#c9d1dc}
+.orbital-label>span{display:flex;flex-direction:column-reverse;gap:5px;align-items:flex-start}
+.orbital-label b{font-size:12px;line-height:1.2;font-weight:400;color:#acb7c5}
+.orbital-label small{font-size:12px;line-height:1.3;letter-spacing:.13em;color:#e4e7eb}
+.orbital-label em{display:none}.orbital-label>i{width:3px;height:3px;background:#b9c5d9}
+.orbital-label.selected small,.orbital-label.hovered small{color:#f1d4a7}
+.orbital-label.selected b{color:#d3ba94}.orbital-label.selected>i{background:#edc68d;box-shadow:0 0 12px #e4b36e88}
+.orbital-label:hover{background:linear-gradient(90deg,#bb9c6b12,transparent)!important}
+.sun-label{border:0!important;background:none!important;backdrop-filter:none!important;text-shadow:0 2px 8px #000;font-size:13px;color:#f0d29e;line-height:1.6;padding:4px 8px}
+.sun-label small{font-size:10px;letter-spacing:.1em;color:#b7a07c}
+.overview-timeline{position:fixed;left:110px;right:24px;bottom:27px;height:134px;z-index:13;box-sizing:border-box;padding:15px 20px 12px;border:1px solid #b5a17c38;border-radius:16px;background:linear-gradient(115deg,#211c15bc,#080f18d9);backdrop-filter:blur(22px);box-shadow:0 10px 45px #0005;color:#d4d0c7;display:flex;flex-direction:column;gap:9px}
+body:not([data-mode=galaxy]) .overview-timeline,.immersive .overview-timeline{display:none}
+.overview-timeline-heading{display:flex;align-items:center;gap:18px;min-height:30px}
+.overview-mission-year{font:29px/1 Georgia,serif;color:#e8decd;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.overview-mission-name{display:flex;flex-direction:column;gap:6px;min-width:100px;flex:1}
+.overview-mission-name b{font-size:13px;font-weight:400;color:#d7c19c}
+.overview-mission-name small{font-size:10px;letter-spacing:.08em;color:#88909c}
+.overview-timeline-heading>small{font-size:11px;color:#8e97a4;white-space:nowrap}
+.overview-timeline button.overview-timeline-action{font-size:12px;white-space:nowrap;border:1px solid #bfa5783b;border-radius:7px;background:#bfa5780a;color:#cbb897;padding:7px 11px;min-height:30px}
+.overview-timeline-action[aria-pressed=true]{color:#f1d7ac!important;background:#c9a7691c!important}
+.overview-time-axis{position:relative;height:44px;flex:1;min-height:44px;margin:0 4px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(5% - 1px),#bdaa8127 calc(5% - 1px),#bdaa8127 5%) center/100% 6px no-repeat}
+.overview-time-axis:before{content:'';position:absolute;left:0;right:0;top:9px;height:1px;background:linear-gradient(90deg,#a3834c88,#caa570bb,#a3834c66)}
+.overview-time-point{position:absolute;top:calc(-3px + var(--lane)*28px);left:var(--date-position);transform:translateX(-50%);width:25px;height:25px;padding:7px;display:grid;place-items:center;border:1px solid transparent;border-radius:50%;z-index:2}
+.overview-time-point:before{content:'';display:block;width:6px;height:6px;box-sizing:border-box;border:1px solid #e1bd83;border-radius:50%;background:#b1966c;box-shadow:0 0 9px #c6a27033}
+.overview-time-point[aria-pressed=true]{border-color:#e4c38c70;background:#cba76a0d;box-shadow:0 0 13px #f0c98821}
+.overview-time-point[aria-pressed=true]:before{background:#ffe1a7;box-shadow:0 0 9px #f1ce93aa}
+.overview-time-point:hover:before{background:#ffe8bf}
+.overview-time-point:focus-visible,.overview-timeline button:focus-visible{outline:2px solid #e6c58e;outline-offset:3px}
+.overview-time-years{display:flex;justify-content:space-between;gap:12px;font-size:10px;color:#8b8c90;letter-spacing:.05em;padding:0 6px}
+.overview-timeline-track{min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;flex:1}
+.overview-timeline-strip{width:100%;min-width:0;padding-top:2px}
+.overview-timeline-track::-webkit-scrollbar{display:none}
+/* Shared atlas and close-up layout */
+:root {
+  --panel:linear-gradient(125deg,#151a24db,#090e17d9);
+  --ui-line:1px solid #e3e5ed21;
+  --edge:clamp(20px,2.15vw,52px);
+  --column:clamp(132px,10.8vw,240px);
+  --bottom:clamp(35px,5vh,60px);
+  --dock:50px;
+  --lift:0px;
+}
+.timeline-open[data-mode=galaxy] {--lift:150px}
+body[data-mode] .vignette {
+  background:linear-gradient(90deg,#02050cbb,transparent 35%,transparent 80%,#03070d77),
+             linear-gradient(0deg,#020409ee,transparent 24%,transparent 82%,#02050cc9);
+}
+.immersive #orbitalLabels,.immersive #satelliteLabels,.immersive .sky-credit {visibility:hidden}
+.immersive .immersive-exit {z-index:60}
+.in-prologue .header,.in-prologue main {pointer-events:none}
+.header {left:var(--edge);right:var(--edge);top:clamp(15px,2.7vh,40px)}
+.header .brand {white-space:nowrap;padding:0;background:transparent;backdrop-filter:none;border:0;gap:12px}
+.brand>svg {width:40px;height:40px;color:var(--gold)}
+.brand>span {font-family:var(--serif);font-size:22px}
+.header .brand small {font:9px var(--latin);letter-spacing:.145em;color:#c0a67e}
+.header .top-nav {left:50%;height:46px;padding:4px;gap:2px}
+.header .top-nav,.header-actions button,.scene-tools button,#solarToolbar,.atlas-dock,#viewControls,.music-bar,
+#observationRail .system-panel,#timelineToggle {
+  background:var(--panel);border:var(--ui-line);backdrop-filter:blur(16px);border-radius:12px;
+  box-shadow:0 6px 26px #0002,inset 0 1px #ffffff06;
+}
+.header .top-nav button {font-size:13px;letter-spacing:.045em;padding:0 clamp(11px,1.25vw,25px);color:#bbc2ce}
+.header .top-nav button.active {color:#231b11;background:linear-gradient(120deg,#fbe4bc,#dbb886)}
+.header .top-nav button:hover:not(.active),#solarToolbar button:hover,.tool-button:hover {color:#fff2d8;background:#f7c57c14}
+.header-actions button {color:#ded9cd;width:41px;height:41px}
+.header-actions .camera-button {width:auto;padding:0 15px;font-size:12px;color:#f2d5ab;border-color:#e5bf834d;background:linear-gradient(115deg,#40311f7a,#14171edb)}
+.header-actions .camera-button[aria-pressed=true] {color:#9fefda;border-color:#79ddc571;background:#0b2526c7}
+.header-actions svg,.tool-button svg {width:17px;height:17px}
+.header-actions button:hover,#timelineToggle:hover {border-color:#e1bd817a;color:#f6d39d}
+.header-actions .status-light {width:5px;height:5px}
+body .planet-navigation {
+  position:fixed;top:calc(49% - var(--lift)/2);left:calc(var(--edge) - 5px);right:auto;bottom:auto;
+  transform:translateY(-50%);display:block;width:86px;
+  max-height:calc(100dvh - 214px - var(--lift));overflow:auto;overscroll-behavior:contain;
+  border:0;padding:0;background:none;backdrop-filter:none;
+}
+.planet-navigation .navigation-heading,.planet-navigation .planet-tab-label small {display:none}
+body .planet-nav {display:flex;flex-direction:column;gap:4px;background:none;border:0}
+body .planet-tab {min-height:34px;height:clamp(34px,5.5vh,54px);padding:6px 7px;gap:9px;opacity:.88;border-radius:8px;border:1px solid transparent}
+body .sun-nav {margin-bottom:4px}
+body .planet-tab-label strong {font:12px var(--font);letter-spacing:0;white-space:nowrap;color:#b7bfcb}
+.planet-navigation .planet-thumbnail {width:20px;height:20px;flex:0 0 20px;box-shadow:inset -4px -3px 6px #02040baf}
+.planet-navigation .planet-thumbnail.sun {box-shadow:0 0 16px #ed9b4d66}
+.planet-tab[aria-selected=true] strong,.planet-tab[aria-pressed=true] strong,.planet-tab:hover strong {color:#ffdfb0}
+.planet-navigation .planet-tab[aria-selected=true]:after {top:50%;transform:translateY(-50%)}
+.atlas-breadcrumb {left:var(--column);top:100px}
+body[data-mode=galaxy] .atlas-breadcrumb,body[data-mode=galaxy] #observationRail,
+.home-panel>.eyebrow,.home-panel .intro,.home-panel .selection-rule {display:none!important}
+body .home-panel {position:fixed;top:clamp(94px,13.5vh,168px);left:var(--column);width:210px}
+.home-panel h1 {font-size:clamp(32px,3.2vw,65px);color:var(--ivory);letter-spacing:.12em}
+.home-title-en {font:11px var(--latin);letter-spacing:.33em;margin:8px 0 0;color:#e6c391}
+.home-panel .home-scale-note,.home-scale-note>span {font-size:11px;margin-top:14px;line-height:1.8;letter-spacing:.03em;color:#99a3ae}
+.home-panel .home-scale-note>span {margin-top:0}
+.home-panel .selection-card {
+  position:fixed;left:var(--column);bottom:calc(var(--bottom) + var(--dock) + 36px + var(--lift));
+  width:clamp(174px,15vw,272px);background:none;box-shadow:none;padding:0;backdrop-filter:none;
+  border-radius:0;border:0;margin:0;text-shadow:0 2px 9px #000;
+}
+.home-panel .selection-meta {font:10px var(--latin);color:#a3aebb;letter-spacing:.08em;align-items:center}
+.home-panel .selection-title {margin:14px 0;gap:12px;align-items:baseline}
+.home-panel .selection-title h2 {font-size:clamp(32px,2.6vw,49px);line-height:1.15;letter-spacing:.07em;color:#fff6e7}
+.home-panel .selection-title>span:not(.selection-rule) {font:11px var(--latin);letter-spacing:.16em;color:#e6c490}
+.home-panel .selection-card>p {font-size:12px;line-height:1.85;color:#b1baca;margin:10px 0;min-height:0}
+.home-panel .selection-orbit {font-size:12px;gap:10px;color:#a0acbb;margin:8px 0 20px}
+.home-panel .selection-orbit b {font:15px var(--latin);letter-spacing:.06em;color:#efdfc7}
+.home-panel .primary-button {
+  width:100%;height:42px;padding:0 17px;justify-content:space-between;gap:10px;letter-spacing:.12em;
+  font-size:13px;border-radius:30px;color:#241d13;background:linear-gradient(115deg,#fae3be,#dfba88);
+}
+.home-panel .primary-button:hover {box-shadow:0 0 26px #e9b06733}
+.home-panel .home-moon {margin:8px 0 0;font-size:12px;padding:8px 0;color:#cbd4e2;gap:10px}
+.home-panel .home-moon small {font-size:9px;letter-spacing:.075em}
+body[data-mode=galaxy] #solarToolbar {
+  display:flex;left:50%;right:auto;top:clamp(84px,11.7vh,124px);transform:translateX(-50%);
+  padding:4px;gap:2px;align-items:center;z-index:9;
+}
+#solarToolbar button {padding:6px clamp(7px,.85vw,16px);font-size:12px;color:#aebac9}
+#solarToolbar button.active,#solarToolbar button[aria-pressed=true] {color:#f0d39f;background:#d3ad731c}
+.ephemeris {right:var(--edge);top:calc(clamp(84px,11.7vh,124px) + 46px);gap:4px}
+.ephemeris>b,.ephemeris>span:first-child,.ephemeris>i {display:none}
+.ephemeris small {color:#acb5c2;font-size:11px;letter-spacing:.04em}
+body[data-mode=galaxy]:not(.immersive) #timelineToggle {
+  display:flex;position:fixed;align-items:center;gap:10px;right:var(--edge);
+  top:clamp(84px,11.7vh,124px);padding:0 13px;height:38px;font-size:12px;color:#d9d3c6;z-index:11;
+}
+#timelineToggle svg {width:18px;height:18px;color:var(--gold)}
+#timelineToggle span {font:17px var(--latin);transform:translateY(3px)}
+#timelineToggle[aria-expanded=true] span {transform:translateY(-3px) rotate(180deg)}
+body .overview-timeline {left:var(--edge);right:var(--edge);bottom:calc(var(--bottom) + var(--dock) + 14px);background:var(--panel)}
+body .atlas-dock,body .music-bar,body #viewControls {bottom:var(--bottom);height:var(--dock);min-height:0;padding:6px 12px;gap:10px}
+body .atlas-dock,body .music-bar {width:clamp(204px,18vw,305px);min-width:0;justify-content:space-between}
+body .atlas-dock {left:var(--edge)}
+body .music-bar {right:var(--edge)}
+body .atlas-dock>div:first-child,#epochButton>small,#musicLibrary small,.atlas-dock:before {display:none}
+body .dock-clock {display:flex;border:0;padding:0}
+#epochButton>span {font:14px var(--latin);letter-spacing:.095em;color:#dde1e9}
+#epochButton>span:before {content:"";width:5px;height:5px;background:var(--gold);margin-right:11px;display:inline-block;border-radius:50%;vertical-align:middle;box-shadow:0 0 10px var(--gold)}
+#dockTime {font-size:13px;gap:4px}
+#musicLibrary b {font-size:13px;line-height:1.3;color:#e4d6bf}
+body #viewControls {width:max-content;max-width:none;left:50%;right:auto;transform:translateX(-50%);align-items:center;justify-content:center}
+#viewControls .view-mode button {font-size:12px;padding:5px 12px}
+#viewControls .zoom-control {font-size:11px;gap:9px}
+#viewControls #zoomSlider {width:clamp(75px,7.3vw,138px)}
+#viewControls .reset-button {font-size:19px}
+body:not(:has(#cameraButton[aria-pressed=true])) #gestureHud {display:none}
+#gestureHud {position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;bottom:calc(100% + 8px + var(--lift));padding:7px 14px;background:#0b111eed;border:var(--ui-line);border-radius:9px}
+#gestureHud span {font-size:11px;color:#b3bece}
+body[data-mode] .scene-tools {right:var(--edge);top:auto;bottom:calc(var(--bottom) + var(--dock) + 17px + var(--lift));gap:7px;flex-direction:row}
+.scene-tools button {height:38px;width:38px;border-radius:10px;color:#bec8d6}
+body .footer {left:var(--edge);right:var(--edge);bottom:9px}
+.footer .interaction-hint,.footer button,.footer .connection-status {font-size:10px;color:#939eaf;letter-spacing:.035em}
+.sky-credit {font:10px var(--latin);bottom:10px;color:#8d96a4}
+body .music-panel {z-index:34;max-height:calc(100dvh - 135px);overflow-y:auto}
+body .observatory-panel {z-index:35;max-height:calc(100dvh - 118px);overflow-y:auto}
+body[data-mode=planet] .detail-panel {position:fixed;left:var(--column);top:49%;bottom:auto;transform:translateY(-50%);width:clamp(178px,16.8vw,285px)}
+.detail-panel .back-button {font-size:13px;color:#bdc9d5;margin-bottom:32px;gap:10px}
+.detail-panel .back-button kbd {font:10px var(--latin)}
+.detail-panel>.eyebrow {font-size:10px;letter-spacing:.08em;color:#a2abba}
+.detail-panel .detail-english {font:13px var(--latin);letter-spacing:.32em;color:#edc793}
+.detail-panel h1 {font-size:clamp(44px,4.3vw,78px);margin:7px 0 20px}
+.detail-panel .planet-facts {display:block;border-top:var(--ui-line);margin:0 0 20px}
+.detail-panel .planet-facts>div {padding:11px 0;border-bottom:var(--ui-line);display:flex;justify-content:space-between;align-items:baseline;gap:5px}
+.detail-panel .planet-facts dt {font-size:12px;color:#a3adbc}
+.detail-panel .planet-facts dt span {display:none}
+.detail-panel .planet-facts b {font:16px var(--latin);letter-spacing:.04em}
+.detail-panel .planet-facts small {display:inline;font-size:11px;margin-left:5px;color:#949da9}
+.detail-panel .planet-signature b {font-size:13px;color:#e8d0aa;line-height:1.65}
+.detail-panel .planet-signature small,.detail-panel .planet-signature p {display:none}
+body[data-mode=planet] #observationRail {
+  right:var(--edge);width:clamp(206px,17.3vw,282px);display:flex;gap:12px;
+  top:clamp(94px,13.3vh,160px)!important;bottom:calc(var(--bottom) + var(--dock) + 66px)!important;
+  max-height:none;padding:0 3px;overscroll-behavior:contain;
+}
+#observationRail #detailEffects {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#observationRail #detailEffects:before {content:none}
+#observationRail #detailEffects button {padding:8px 3px;text-align:center;font-size:12px;color:#c4cbd6;background:#111924ad}
+#observationRail #detailEffects #axisButton:nth-last-child(2):has(+ [hidden]) {grid-column:1/-1}
+#observationRail #detailEffects :is(#scienceButton,#layersButton) {color:#f1d49f;border-color:#e1bd8044;background:#96744720}
+#observationRail #detailEffects button:is(:hover,[aria-pressed=true],[aria-expanded=true]) {border-color:#d4aa6b99;background:#e4b76024;color:var(--ivory)}
+#observationRail .motion-note {gap:1px}
+#observationRail .motion-note b,#observationRail .motion-note span {font-size:11px;letter-spacing:.02em}
+#observationRail .motion-note span {color:#97a4b6}
+#observationRail .system-panel {padding:14px}
+.system-panel>small,.system-panel .system-note {display:none}
+.system-panel h3 {margin:0 0 6px;font-size:15px;color:#f2dfc4}
+.system-panel .system-info,.system-panel p {color:#a4afbf;font-size:12px;line-height:1.7}
+.system-panel .system-list button,.system-panel .system-action {font-size:12px;color:#e0d6c6}
+#observationRail .system-action {margin-top:6px}
+.science-open .detail-panel {visibility:hidden}
+body[data-moon=true] .atlas-breadcrumb {display:none}
+body[data-mode=planet] #moonNavigation {left:var(--column);top:88px!important}
+#moonNavigation button {font-size:12px}
+@media(max-height:810px) {
+  .home-panel .selection-card>p,.timeline-open .home-panel .home-scale-note {display:none}
+  .home-panel .selection-card {bottom:calc(var(--bottom) + var(--dock) + 18px + var(--lift))}
+  .timeline-open .selection-meta {display:none}
+  .detail-panel .back-button {margin-bottom:19px}
+  .detail-panel .planet-facts>div {padding:8px 0}
+  #observationRail .system-panel {padding:11px}
+  #observationRail #detailEffects button {padding:7px 3px}
+  .system-panel .system-info,.system-panel p {font-size:11px}
+}
+@media(min-width:701px) and (max-width:1100px) {
+  :root {--column:105px;--edge:17px}
+  .header .brand svg {width:27px}
+  .header .brand {gap:7px}
+  .header .brand span {font-size:17px}
+  .header .brand small {display:none}
+  .header-actions button {width:36px;height:36px}
+  .header-actions .camera-button {padding:0 9px;font-size:11px}
+  .header .top-nav {height:41px;left:47%}
+  .header .top-nav button {font-size:12px;padding:0 10px}
+  body #solarToolbar button {font-size:11px;padding:6px 7px}
+  body[data-mode=galaxy] #solarToolbar {top:76px;left:53%}
+  body .ephemeris {top:124px}
+  body[data-mode=galaxy]:not(.immersive) #timelineToggle {top:76px;gap:6px;font-size:11px;padding:0 9px}
+  .home-panel .selection-card {width:160px}
+  .home-panel .home-moon small {display:none}
+  .home-panel .selection-card>p,.overview-timeline-heading>small {display:none}
+  body .planet-navigation {width:78px}
+  .planet-navigation .planet-tab {gap:7px;padding:5px 6px}
+  .planet-navigation .planet-thumbnail {width:17px;height:17px;flex-basis:17px}
+  .detail-panel .planet-facts b {font-size:13px}
+  .detail-panel .planet-facts dt {font-size:11px}
+  body[data-mode=planet] .detail-panel {width:154px}
+  .detail-panel h1 {font-size:40px}
+  body[data-mode=planet] #observationRail {width:174px}
+  #observationRail #detailEffects button {font-size:10px}
+  #observationRail .system-panel {padding:10px}
+  #viewControls .view-mode button {padding:6px 8px;font-size:11px}
+  body .atlas-dock,body .music-bar {width:170px;gap:4px;padding-inline:8px}
+  body #viewControls {padding-inline:8px;gap:6px}
+  #viewControls #zoomSlider {width:60px}
+  #epochButton>span,#musicLibrary b {font-size:11px}
+  #musicLibrary {gap:6px}
+  .footer .interaction-hint,.footer button,.footer .connection-status {font-size:9px;letter-spacing:0}
+}
+@media(min-width:701px) and (max-width:880px){
+  .header .top-nav button {padding:0 8px}
+  .header .brand {width:auto}
+  .header-actions .camera-button>svg,#timelineToggle svg,.header .camera-button .status-light,.ephemeris small {display:none}
+  .header-actions .camera-button {font-size:10px}
+  body .home-panel {top:135px}
+  body .home-panel h1 {font-size:30px}
+  body .planet-navigation {width:77px}
+  .planet-navigation .planet-tab {gap:5px;padding:4px}
+  #observationRail .system-list button {padding:6px 2px}
+  body .atlas-dock,body .music-bar {width:145px}
+  #musicLibrary .equalizer,#epochButton>span:before {display:none}
+  #dockTime {padding:4px;font-size:11px}
+  .sky-credit {display:none}
+  .detail-panel .planet-facts small {font-size:10px}
+  body[data-mode=planet] .detail-panel {width:138px;left:94px}
+  .detail-panel .planet-facts dt {font-size:10px}
+}
+@media(max-width:700px) {
+  :root {--edge:14px;--bottom:30px;--dock:41px;--rack:calc(var(--bottom) + var(--dock) + 10px);--controls:calc(var(--rack) + 86px)}
+  .timeline-open[data-mode=galaxy] {--lift:0px}
+  .header {top:9px;height:42px}
+  .header .brand {width:auto;gap:6px}
+  .header .brand>span {font-size:17px;letter-spacing:.08em}
+  .brand>svg {width:27px;height:27px}
+  .header .top-nav {height:36px;top:57px;gap:0;padding:3px}
+  .header .top-nav button {font-size:12px;padding:0 8px;height:28px}
+  .header-actions button {width:31px;height:32px;background:none;border:0;padding:6px}
+  .header-actions .camera-button {padding:0 10px;font-size:11px;border:1px solid #d1b89142}
+  .home-panel>h1,.home-panel .home-scale-note,.ephemeris,.atlas-breadcrumb,.footer .interaction-hint,body .sky-credit {display:none}
+  body .home-panel {width:auto;top:auto}
+  .home-panel .selection-card {
+    left:var(--edge);right:var(--edge);width:auto;bottom:calc(var(--controls) + 54px);
+    display:grid;grid-template-columns:1fr 120px;gap:6px 8px;max-width:none;
+    border:var(--ui-line);border-radius:11px;background:var(--panel);backdrop-filter:blur(12px);padding:9px 12px;
+  }
+  .home-panel .selection-meta,.home-panel .selection-card>p,.home-panel .home-moon,.selection-title .selection-rule {display:none}
+  .home-panel .selection-title {grid-area:1/1;gap:8px;margin:0}
+  .home-panel .selection-title h2 {font-size:22px}
+  .home-panel .selection-title>span:not(.selection-rule) {font-size:10px}
+  .home-panel .selection-orbit {grid-area:2/1;font-size:10px;line-height:1.2;gap:8px;margin:0}
+  .home-panel .selection-orbit b {font-size:12px}
+  .home-panel .primary-button {grid-area:1/2/3/3;height:36px;align-self:center;font-size:12px;padding:0 12px;gap:5px;letter-spacing:.02em}
+  .home-panel .primary-button svg {width:18px}
+  body .planet-navigation {
+    left:var(--edge);right:var(--edge);width:auto;bottom:var(--rack);top:auto;transform:none;
+    height:76px;max-height:none;display:grid;grid-template-columns:repeat(5,1fr);padding:4px;
+    align-items:center;gap:2px 3px;background:var(--panel);border:var(--ui-line);border-radius:11px;
+  }
+  body .planet-nav {display:contents}
+  body .planet-tab,body .planet-tab.sun-nav {position:static;min-width:0;min-height:30px;height:32px;margin:0;padding:4px 2px;gap:5px;justify-content:center}
+  .planet-tab[aria-selected=true]:after {display:none}
+  .planet-navigation .planet-tab-label strong {font-size:11px;line-height:1.3;letter-spacing:0;white-space:nowrap}
+  .planet-navigation .planet-thumbnail {width:16px;height:16px;flex-basis:16px;box-shadow:inset -3px -2px 4px #0009}
+  .planet-navigation .planet-thumbnail.saturn:after {inset:5px -4px;border-width:1px}
+  body[data-mode=galaxy] #solarToolbar {top:103px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);gap:1px;flex-wrap:nowrap;justify-content:center;padding:3px}
+  #solarToolbar #orbitDate {display:none}
+  #solarToolbar button {font-size:11px;padding:6px 9px;letter-spacing:0}
+  body[data-mode=galaxy]:not(.immersive) #timelineToggle {top:151px;left:var(--edge);right:auto;padding:0 9px;font-size:11px;height:32px;gap:5px}
+  #timelineToggle svg {width:15px;height:15px}
+  body .overview-timeline {bottom:calc(var(--controls) + 53px);height:112px;border-radius:11px;padding:10px 12px;gap:4px;background:#0a1019f5}
+  .timeline-open[data-mode=galaxy] .selection-card {visibility:hidden}
+  #overviewMissionDate,.overview-mission-name small,.overview-timeline-heading>small {display:none}
+  .overview-timeline-heading {gap:9px;min-height:26px}
+  .overview-mission-year {font-size:21px}
+  .overview-mission-name {min-width:0}
+  .overview-mission-name b {font-size:11px}
+  .overview-timeline button.overview-timeline-action {font-size:11px;padding:5px 7px;min-height:26px}
+  .overview-time-years {font-size:9px}
+  .overview-timeline-strip {min-width:520px}
+  body[data-mode] .scene-tools {right:var(--edge);top:151px;bottom:auto;flex-direction:row;gap:6px}
+  .scene-tools button {width:32px;height:32px;padding:6px;border-radius:9px}
+  body[data-mode=planet] .scene-tools {top:111px}
+  body #viewControls {
+    left:var(--edge);right:var(--edge);bottom:var(--controls);width:auto;transform:none;
+    justify-content:space-between;padding:5px 9px;gap:5px;
+  }
+  #viewControls .view-mode button {font-size:11px;padding:5px 7px}
+  #viewControls .zoom-control {font-size:10px}
+  #viewControls #zoomSlider {width:clamp(58px,19vw,90px)!important}
+  #viewControls .reset-button {padding:0 3px}
+  #gestureHud {bottom:calc(100% + 87px);width:100%;max-width:100%}
+  body[data-mode=planet] #gestureHud {bottom:calc(100% + 138px)}
+  #gestureHud span {font-size:10px}
+  body .atlas-dock,body .music-bar {width:calc(50% - 19px);gap:4px;padding:5px 8px}
+  #epochButton>span,#musicLibrary b {font-size:11px}
+  #epochButton>span:before,#musicLibrary .equalizer,.atlas-dock>div:first-child {display:none}
+  #dockTime {font-size:11px;padding:4px}
+  #musicToggle {width:27px;height:27px}
+  body .footer {bottom:8px;height:14px;justify-content:center}
+  .footer-right {gap:8px;justify-content:space-between;display:flex;align-items:center;width:100%}
+  .footer-right #creditsButton,.footer-right #previewButton {position:static;padding:0;line-height:14px}
+  #observationRail #detailEffects button {width:auto;letter-spacing:0}
+  #observationRail #detailEffects :is(#axisButton,#scienceButton,#layersButton) {font-size:0}
+  #observationRail #detailEffects :is(#axisButton,#scienceButton,#layersButton):after {font-size:11px}
+  #observationRail #axisButton:after {content:'自转轴'}
+  #observationRail #scienceButton:after {content:'科普'}
+  #observationRail #layersButton:after {content:'图层'}
+  #observationRail #detailEffects button {padding:7px 4px}
+  #observationRail #detailEffects:has(#venusSurface:not([hidden])) {flex-wrap:nowrap;gap:3px}
+  #observationRail #detailEffects:has(#venusSurface:not([hidden])) button {padding-inline:3px}
+  #observationRail #detailEffects:has(#venusSurface:not([hidden])) #venusSurface {flex:1 0 auto}
+  .header .top-nav button {min-width:0}
+  #sciencePanel .science-foot {font-size:9px;line-height:1.4;margin:4px 0 0}
+  .footer .connection-status,.footer button {font-size:9px;line-height:14px;letter-spacing:0}
+  .footer .connection-status {max-width:55vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .orbital-label {width:auto;min-width:0;height:28px;padding:4px 6px;gap:4px}
+  .orbital-label small,.sun-label small {display:none}
+  .orbital-label b {font-size:12px}
+  .sun-label {font-size:12px;min-width:45px;padding:3px 5px}
+  body[data-mode=planet] .detail-panel {left:18px;top:112px;width:164px;bottom:auto;transform:none}
+  .detail-panel .back-button,.detail-panel>.eyebrow,.detail-panel .planet-facts,.detail-panel .planet-signature {display:none}
+  .detail-panel h1 {font-size:29px;margin:0}
+  .detail-panel .detail-english {font-size:10px;letter-spacing:.18em;margin-bottom:5px}
+  body[data-mode=planet] #observationRail {display:contents}
+  #observationRail #detailEffects {
+    position:fixed;right:var(--edge);left:var(--edge);width:auto;top:auto;bottom:calc(var(--controls) + 144px);
+    display:flex;flex-direction:row;gap:5px;overflow-x:auto;pointer-events:auto;scrollbar-width:none;
+  }
+  #observationRail #detailEffects button {font-size:10px;padding:7px;white-space:nowrap;flex:1 0 auto;width:auto;min-height:32px;line-height:1.4}
+  #observationRail .system-panel,#observationRail .system-panel[data-lunar=true] {
+    display:grid;position:fixed;left:var(--edge);right:var(--edge);width:auto;top:auto;bottom:calc(var(--controls) + 51px)!important;
+    max-height:84px!important;grid-template-columns:minmax(0,1fr) 110px;gap:2px 5px;padding:8px 10px;align-items:center
+  }
+  #observationRail .system-panel p {font-size:10px;line-height:1.35;margin:0 0 3px}
+  #observationRail .system-panel .system-list {flex-wrap:wrap;gap:3px}
+  #observationRail .system-panel .system-info:not(:has(b)) {display:none}
+  #observationRail .system-panel .system-info:has(b) {display:block;grid-column:1/-1}
+  #observationRail .system-panel h3 {font-size:12px;margin:0}
+  #observationRail .system-list button,#observationRail .system-action {font-size:10px;min-height:24px;padding:4px 6px;margin:0}
+  #observationRail .system-panel .system-list small {display:none}
+  #observationRail #layersPanel {position:fixed!important;top:105px!important;right:var(--edge)!important;width:min(266px,85vw)!important;max-height:calc(100dvh - 175px)!important;background:#0b131ef7;z-index:28}
+  body[data-mode=planet] #moonNavigation {top:158px!important;left:var(--edge)}
+  .science-open #observationRail {display:none!important}
+  #sciencePanel {top:103px;bottom:calc(var(--rack) + 82px)}
+}
+@media(max-width:365px) {
+  :root {--edge:9px}
+  .header .brand>span {font-size:15px}
+  .header-actions .camera-button {padding:0 6px;font-size:10px}
+  .header .top-nav button {padding-inline:7px;font-size:11px}
+  .planet-navigation .planet-tab-label strong,#viewControls .view-mode button {font-size:10px}
+  .planet-navigation .planet-thumbnail {width:13px;height:13px;flex-basis:13px}
+  #solarToolbar button {font-size:10px;padding:6px}
+  .home-panel .selection-card {grid-template-columns:1fr 110px;padding:8px}
+  #viewControls .zoom-control {font-size:0;gap:0!important}
+  #epochButton>span,#musicLibrary b {font-size:10px}
+}
+@media(max-height:680px) and (min-width:701px) {
+  .home-panel .selection-meta,.detail-panel .planet-signature,.atlas-breadcrumb,.home-scale-note,.home-panel .selection-card>p {display:none}
+  body.timeline-open .home-panel>h1 {visibility:hidden}
+  .detail-panel .planet-facts>div {padding:6px 0}
+  .detail-panel .back-button {margin-bottom:12px}
+  .detail-panel h1 {font-size:36px;margin-bottom:12px}
+}
+@media(max-height:600px) and (orientation:landscape) {
+  .home-panel>h1,.atlas-breadcrumb,.detail-panel .planet-facts,.detail-panel .back-button,.home-panel .home-moon,.ephemeris,.footer,.sky-credit {display:none}
+  body .home-panel .selection-card {width:150px;left:98px}
+  .timeline-open .home-panel .selection-card {visibility:hidden}
+  .home-panel .selection-title {margin:5px 0}
+  .home-panel .selection-title h2 {font-size:23px}
+  .home-panel .selection-orbit {margin-bottom:7px}
+  .home-panel .primary-button {height:34px;font-size:11px}
+  #observationRail .system-panel {overflow:visible}
+  :root {--bottom:9px;--dock:38px}
+}
+
+.orbital-connectors line {stroke-width:1}
+.planet-navigation .planet-thumbnail.saturn:after {transform:rotate(-25deg);border-top-color:transparent}
+body.studying #observationRail #detailEffects button:not(#lightButton),
+body.studying .scene-tools #orbitButton,body.studying #backButton kbd {display:none}
+body.studying #observationRail #detailEffects {grid-template-columns:1fr}
+body.studying #systemList .active {border-color:#ddb57899;background:#ddba7c26}
+body.studying #systemView {background:#deb67f1c;border-color:#dbb88466;color:#f1d5aa}
+body.studying .detail-panel .planet-signature>b {font-size:12px;color:#e9c991}
+@media(min-width:701px) {
+  .timeline-open[data-mode=galaxy] .planet-tab {height:clamp(30px,calc((100vh - 400px)/9),48px);min-height:30px}
+  #observationRail .layers-panel h3 {font-size:14px}
+  #observationRail .layers-panel #layersList button {font-size:12px;padding:8px 9px}
+  #observationRail .layers-panel #layersList small {font-size:10px}
+  #observationRail .layers-panel #layersList i {font-size:10px}
+}
+@media(max-width:700px) {
+  body.studying #observationRail #detailEffects {position:fixed;top:153px;right:var(--edge);bottom:auto;left:auto}
+  body.studying #observationRail #lightButton {padding:7px 12px}
+  #observationRail .system-panel .system-list {flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+  .system-panel .system-list button {min-width:max-content}
+  .system-panel .system-list::-webkit-scrollbar {height:0}
+  #observationRail #systemPanel:has(#systemList button:nth-child(3)) {grid-template-columns:1fr auto;gap:2px;padding-block:5px}
+  #observationRail #systemPanel:has(#systemList button:nth-child(3)) .system-list {grid-column:1/-1}
+  #observationRail #systemPanel:has(#systemList button:nth-child(3)) #systemView {grid-row:1/3}
+  #observationRail #systemPanel:has(#systemList button:nth-child(3)) button {white-space:nowrap}
+  .orbital-label>span {gap:0}
+}
+@media(max-width:700px) and (max-height:740px) {
+  :root {--dock:36px;--bottom:25px;--controls:calc(var(--rack) + 50px)}
+  body .planet-navigation {display:flex;top:auto;gap:8px;align-items:center;overflow-x:auto;overflow-y:hidden;max-height:43px;height:43px;justify-content:flex-start}
+  body .planet-tab,body .planet-tab.sun-nav {flex:0 0 auto;position:relative;width:auto;min-width:52px}
+  #observationRail #detailEffects {bottom:calc(var(--controls) + 137px)}
+  #observationRail .system-panel,#observationRail .system-panel[data-lunar=true] {bottom:calc(var(--controls) + 46px)!important}
+  #observationRail #systemPanel .system-list button {font-size:10px;padding:4px}
+  .home-panel .selection-card {bottom:calc(var(--controls) + 46px)}
+  body .overview-timeline {bottom:calc(var(--controls) + 46px)}
+  .system-panel .system-list button {min-width:0}
+}
+
+@media(min-width:701px) and (max-height:620px) {
+  body .planet-navigation {max-height:calc(100dvh - 129px);top:53%}
+  body[data-mode=planet] #observationRail {top:74px!important;bottom:90px!important}
+  #observationRail .motion-note {display:none}
+  body[data-mode] .scene-tools {bottom:53px}
+}
+@media(max-width:700px) and (max-height:740px) {
+  body .planet-navigation {scrollbar-width:thin;scrollbar-color:#96866b55 transparent}
+  #observationRail #detailEffects:has(#venusSurface:not([hidden])) button {padding-inline:2px}
+}
+
+/* Reserve a separate row under navigation for autopilot. On narrow
+   screens its destination doubles as the heading beside the scene tools. */
+#tourBanner {
+  position:fixed;top:clamp(83px,10.8vh,119px);left:50%;right:auto;transform:translateX(-50%);
+  width:322px;height:40px;padding:4px 10px 4px 14px;gap:10px;
+  border:1px solid #d4b37942;border-radius:11px;background:#0a101bd9;
+}
+#tourBanner .tour-beacon {background:#f6d095;box-shadow:0 0 10px #f6d09599}
+#tourBanner>div {display:grid;align-items:center;grid-template-columns:auto auto;gap:4px 8px}
+#tourBanner small {font:10px var(--latin);letter-spacing:.055em;color:#acb4c1}
+#tourBanner #tourDestination {font:12px var(--sans);color:#f0d2a4;text-align:right;white-space:nowrap}
+#tourBanner i {margin:0;grid-column:1/-1}
+#tourBanner button {font-size:11px;padding:7px 4px;color:#dbdee5;white-space:nowrap}
+#tourBanner button:hover {color:#ffe2b2}
+@media (max-width:940px) and (min-width:701px) {
+  #tourBanner {width:268px;top:76px}
+  #tourBanner small {font-size:9px}
+}
+@media (max-width:700px) {
+  .touring[data-mode=planet] .detail-panel {visibility:hidden}
+  #tourBanner {left:var(--edge);right:auto;transform:none;top:107px;width:min(285px,calc(100vw - 110px));padding:3px 7px;gap:6px}
+  #tourBanner>div {grid-template-columns:1fr;gap:3px}
+  #tourBanner small {display:none}
+  #tourBanner #tourDestination {text-align:left}
+}
+@media (max-height:570px) and (min-width:701px) {
+  #tourBanner {top:68px;height:31px;width:270px}
+}
